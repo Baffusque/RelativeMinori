@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Armonia Flash - Relative Minori</title>
+    <!-- Caricamento Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Caricamento Google Fonts: Inter e Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Caricamento Tone.js per feedback audio opzionale e piacevole -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Stili per l'effetto 3D delle Flashcard */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        
+        /* Animazione leggera per le risposte del quiz */
+        @keyframes pulse-once {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pulse-once {
+            animation: pulse-once 0.3s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header dell'applicazione -->
+    <header class="w-full border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-20">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <!-- Icona Chiave di Violino / Nota Musicale SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"/>
+                        <circle cx="6" cy="18" r="3"/>
+                        <circle cx="18" cy="16" r="3"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-xl tracking-tight text-slate-900 dark:text-white leading-none">Armonia Flash</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tonalità Maggiori & Relative Minori</p>
+                </div>
+            </div>
+
+            <!-- Controlli Navigazione e Audio -->
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                <nav class="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-full sm:w-auto" role="tablist">
+                    <button id="tab-flashcards" onclick="switchTab('flashcards')" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm" role="tab" aria-selected="true">
+                        Flashcard
+                    </button>
+                    <button id="tab-quiz" onclick="switchTab('quiz')" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white" role="tab" aria-selected="false">
+                        Gioco Quiz
+                    </button>
+                </nav>
+
+                <!-- Toggle Suono -->
+                <button id="btn-sound" onclick="toggleSound()" title="Attiva/Disattiva Suoni" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" aria-label="Attiva o disattiva audio">
+                    <svg id="icon-sound-on" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                    <svg id="icon-sound-off" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <line x1="23" y1="9" x2="17" y2="15"/>
+                        <line x1="17" y1="9" x2="23" y2="15"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenuto Principale -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-8 flex flex-col justify-center">
+
+        <!-- ========================================== -->
+        <!-- SEZIONE 1: FLASHCARD                       -->
+        <!-- ========================================== -->
+        <section id="section-flashcards" class="w-full flex flex-col items-center">
+            
+            <!-- Intestazione Flashcard e Contatore -->
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-6">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                        Ordine Casuale
+                    </span>
+                    <span id="fc-counter" class="text-sm font-medium text-slate-500 dark:text-slate-400">
+                        Carta 1 di 12
+                    </span>
+                </div>
+
+                <!-- Opzione Direzione Flashcard -->
+                <button onclick="toggleFlashcardDirection()" id="btn-fc-dir" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750 transition flex items-center gap-1.5 shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.2v-2a4 4 0 0 1 4-4h14"/><path d="M7 21.9l-4-4 4-4"/><path d="M21 11.8v2a4 4 0 0 1-4 4H3"/></svg>
+                    <span id="fc-dir-label">Fronte: Maggiore</span>
+                </button>
+            </div>
+
+            <!-- Contenitore Carta 3D -->
+            <div class="w-full max-w-md h-80 sm:h-96 perspective-1000 cursor-pointer group" onclick="flipCard()">
+                <div id="flashcard-inner" class="relative w-full h-full transition-transform duration-500 transform-style-3d">
+                    
+                    <!-- FRONTE CARTA -->
+                    <div class="absolute inset-0 w-full h-full backface-hidden bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-none p-8 flex flex-col items-center justify-between">
+                        <div class="w-full flex justify-between items-center text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                            <span id="fc-front-badge">Tonalità Maggiore</span>
+                            <span class="flex items-center gap-1 text-indigo-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                                Gira
+                            </span>
+                        </div>
+                        
+                        <div class="text-center my-auto">
+                            <div id="fc-front-text" class="font-display font-extrabold text-6xl sm:text-7xl text-slate-900 dark:text-white tracking-tight">
+                                Do
+                            </div>
+                            <p id="fc-front-sub" class="text-sm text-slate-500 dark:text-slate-400 mt-3">
+                                Qual è la sua relativa minore?
+                            </p>
+                        </div>
+
+                        <div class="text-xs text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                            <span>Tocca la carta o premi</span>
+                            <kbd class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-[11px] font-mono">Spazio</kbd>
+                        </div>
+                    </div>
+
+                    <!-- RETRO CARTA -->
+                    <div class="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-purple-700 text-white rounded-3xl shadow-xl shadow-indigo-500/25 p-8 flex flex-col items-center justify-between">
+                        <div class="w-full flex justify-between items-center text-xs font-semibold uppercase tracking-wider text-indigo-200">
+                            <span id="fc-back-badge">Relativa Minore</span>
+                            <span class="bg-white/20 px-2.5 py-0.5 rounded-full text-white" id="fc-back-accidental">0 alterazioni</span>
+                        </div>
+
+                        <div class="text-center my-auto">
+                            <div id="fc-back-text" class="font-display font-extrabold text-6xl sm:text-7xl tracking-tight">
+                                Lam
+                            </div>
+                            <p id="fc-back-sub" class="text-sm text-indigo-100 mt-3 font-medium">
+                                Relativa minore di Do Maggiore
+                            </p>
+                        </div>
+
+                        <div class="text-xs text-indigo-200">
+                            Tocca di nuovo per tornare al fronte
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Controlli Navigazione Flashcard -->
+            <div class="w-full max-w-md mt-8 flex items-center justify-between gap-3">
+                <button onclick="prevCard()" class="flex-1 py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition flex items-center justify-center gap-2 shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    <span>Precedente</span>
+                </button>
+
+                <button onclick="shuffleDeck()" title="Mescola di nuovo il mazzo" class="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 active:scale-95 transition shadow-sm" aria-label="Mescola mazzo">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                </button>
+
+                <button onclick="nextCard()" class="flex-1 py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold active:scale-95 transition flex items-center justify-center gap-2 shadow-md shadow-indigo-500/20">
+                    <span>Prossima</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SEZIONE 2: GIOCO QUIZ                      -->
+        <!-- ========================================== -->
+        <section id="section-quiz" class="w-full hidden flex-col items-center">
+            
+            <!-- Barra Statistiche e Filtro Modalità Quiz -->
+            <div class="w-full max-w-lg mb-6 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                
+                <!-- Punteggio e Serie -->
+                <div class="flex items-center gap-4">
+                    <div class="flex flex-col">
+                        <span class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Punteggio</span>
+                        <span id="quiz-score" class="font-display font-bold text-lg text-slate-900 dark:text-white">0 / 0</span>
+                    </div>
+                    <div class="h-8 w-px bg-slate-200 dark:bg-slate-800"></div>
+                    <div class="flex flex-col">
+                        <span class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Serie</span>
+                        <div class="flex items-center gap-1">
+                            <span id="quiz-streak" class="font-display font-bold text-lg text-amber-500">0</span>
+                            <span class="text-sm">🔥</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selettore Modalità Domande -->
+                <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl w-full sm:w-auto justify-center">
+                    <button onclick="setQuizMode('mixed')" id="qmode-mixed" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm">Misto</button>
+                    <button onclick="setQuizMode('toMinor')" id="qmode-toMinor" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">Mag → Min</button>
+                    <button onclick="setQuizMode('toMajor')" id="qmode-toMajor" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">Min → Mag</button>
+                </div>
+            </div>
+
+            <!-- Card Domanda Quiz -->
+            <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none p-6 sm:p-8">
+                
+                <!-- Badge Tipo Domanda -->
+                <div class="flex justify-center mb-4">
+                    <span id="quiz-type-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                        Trova la Relativa Minore
+                    </span>
+                </div>
+
+                <!-- Testo Domanda -->
+                <div class="text-center mb-8">
+                    <p id="quiz-prompt" class="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium mb-2">
+                        Qual è la relativa minore di:
+                    </p>
+                    <div id="quiz-question-note" class="font-display font-extrabold text-5xl sm:text-6xl text-slate-900 dark:text-white tracking-tight">
+                        Sol
+                    </div>
+                </div>
+
+                <!-- Griglia Opzioni (4 bottoni) -->
+                <div id="quiz-options" class="grid grid-cols-2 gap-3 sm:gap-4">
+                    <!-- I pulsanti vengono generati dinamicamente via JS -->
+                </div>
+
+                <!-- Box Feedback e Pulsante Prossima Domanda -->
+                <div id="quiz-feedback-area" class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 hidden flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-2.5 text-center sm:text-left">
+                        <span id="quiz-feedback-icon" class="text-2xl">✅</span>
+                        <div>
+                            <p id="quiz-feedback-title" class="font-bold text-sm text-slate-900 dark:text-white">Risposta esatta!</p>
+                            <p id="quiz-feedback-detail" class="text-xs text-slate-500 dark:text-slate-400">Sol Maggiore ha come relativa minore Mim.</p>
+                        </div>
+                    </div>
+                    <button onclick="generateQuizQuestion()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm flex items-center justify-center gap-1.5 shrink-0">
+                        <span>Avanti</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Pulsante Reset Punteggio -->
+            <button onclick="resetQuizStats()" class="mt-6 text-xs font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition underline underline-offset-4">
+                Azzera punteggio e serie
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Footer con Tabella di Riferimento Rapido (espandibile) -->
+    <footer class="w-full max-w-3xl mx-auto px-4 pb-8 pt-2">
+        <details class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <summary class="px-5 py-3.5 text-sm font-semibold text-slate-700 dark:text-slate-300 cursor-pointer flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition select-none">
+                <span class="flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    Tabella completa di ripasso (12 tonalità)
+                </span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="p-5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div id="reference-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 text-sm">
+                    <!-- Popolato via JS -->
+                </div>
+            </div>
+        </details>
+    </footer>
+
+    <script>
+        /**
+         * Dataset ufficiale fornito dall'utente con aggiunta informativa sulle alterazioni
+         * per arricchire l'esperienza didattica.
+         */
+        const KEY_PAIRS = [
+            { major: "Do",  minor: "Lam",  accidentals: "0 alterazioni", noteFreq: "C4" },
+            { major: "Sol", minor: "Mim",  accidentals: "1 diesis (Fa#)", noteFreq: "G4" },
+            { major: "Re",  minor: "Sim",  accidentals: "2 diesis", noteFreq: "D4" },
+            { major: "La",  minor: "Fa#m", accidentals: "3 diesis", noteFreq: "A4" },
+            { major: "Mi",  minor: "Do#m", accidentals: "4 diesis", noteFreq: "E4" },
+            { major: "Si",  minor: "Sol#m",accidentals: "5 diesis", noteFreq: "B4" },
+            { major: "Fa#", minor: "Re#m", accidentals: "6 diesis", noteFreq: "F#4" },
+            { major: "Reb", minor: "Sibm", accidentals: "5 bemolli", noteFreq: "Db4" },
+            { major: "Lab", minor: "Fam",  accidentals: "4 bemolli", noteFreq: "Ab4" },
+            { major: "Mib", minor: "Dom",  accidentals: "3 bemolli", noteFreq: "Eb4" },
+            { major: "Sib", minor: "Solm", accidentals: "2 bemolli", noteFreq: "Bb4" },
+            { major: "Fa",  minor: "Rem",  accidentals: "1 bemolle (Sib)", noteFreq: "F4" }
+        ];
+
+        // --- STATO DELL'APPLICAZIONE ---
+        let soundEnabled = true;
+        let synth = null;
+
+        // Stato Flashcard
+        let deck = [];
+        let currentCardIndex = 0;
+        let isFlipped = false;
+        let fcMajorFirst = true; // true: Fronte = Maggiore, false: Fronte = Minore
+
+        // Stato Quiz
+        let quizMode = 'mixed'; // 'mixed', 'toMinor', 'toMajor'
+        let quizScore = 0;
+        let quizTotal = 0;
+        let quizStreak = 0;
+        let currentQuestion = null;
+        let questionAnswered = false;
+
+        // --- INIZIALIZZAZIONE ---
+        window.addEventListener('DOMContentLoaded', () => {
+            populateReferenceTable();
+            shuffleDeck();
+            generateQuizQuestion();
+            setupKeyboardShortcuts();
+        });
+
+        // --- GESTIONE AUDIO (Tone.js) ---
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.1, sustain: 0.1, release: 0.8 }
+                }).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+            if (soundEnabled) {
+                playTone("C5", "16n");
+            }
+        }
+
+        function playTone(note, duration = "8n") {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                initAudio();
+                if (synth) {
+                    synth.triggerAttackRelease(note, duration);
+                }
+            } catch (e) {
+                // Ignora errori audio se l'utente non ha ancora interagito
+            }
+        }
+
+        function playSuccessSound() {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                if (synth) {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("E5", "16n", now);
+                    synth.triggerAttackRelease("G#5", "16n", now + 0.08);
+                    synth.triggerAttackRelease("B5", "8n", now + 0.16);
+                }
+            } catch (e) {}
+        }
+
+        function playErrorSound() {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                if (synth) {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("Eb4", "16n", now);
+                    synth.triggerAttackRelease("D4", "8n", now + 0.1);
+                }
+            } catch (e) {}
+        }
+
+        // --- NAVIGAZIONE TAB ---
+        function switchTab(tabName) {
+            const secFc = document.getElementById('section-flashcards');
+            const secQuiz = document.getElementById('section-quiz');
+            const tabFc = document.getElementById('tab-flashcards');
+            const tabQuiz = document.getElementById('tab-quiz');
+
+            const activeClasses = ['bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-sm'];
+            const inactiveClasses = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-white'];
+
+            if (tabName === 'flashcards') {
+                secFc.classList.remove('hidden');
+                secFc.classList.add('flex');
+                secQuiz.classList.add('hidden');
+                secQuiz.classList.remove('flex');
+
+                tabFc.classList.add(...activeClasses);
+                tabFc.classList.remove(...inactiveClasses);
+                tabFc.setAttribute('aria-selected', 'true');
+
+                tabQuiz.classList.remove(...activeClasses);
+                tabQuiz.classList.add(...inactiveClasses);
+                tabQuiz.setAttribute('aria-selected', 'false');
+            } else {
+                secQuiz.classList.remove('hidden');
+                secQuiz.classList.add('flex');
+                secFc.classList.add('hidden');
+                secFc.classList.remove('flex');
+
+                tabQuiz.classList.add(...activeClasses);
+                tabQuiz.classList.remove(...inactiveClasses);
+                tabQuiz.setAttribute('aria-selected', 'true');
+
+                tabFc.classList.remove(...activeClasses);
+                tabFc.classList.add(...inactiveClasses);
+                tabFc.setAttribute('aria-selected', 'false');
+            }
+        }
+
+        // --- LOGICA FLASHCARD ---
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function shuffleDeck() {
+            deck = shuffleArray(KEY_PAIRS);
+            currentCardIndex = 0;
+            isFlipped = false;
+            updateFlashcardUI(false);
+            playTone("G4", "16n");
+        }
+
+        function toggleFlashcardDirection() {
+            fcMajorFirst = !fcMajorFirst;
+            document.getElementById('fc-dir-label').textContent = fcMajorFirst ? "Fronte: Maggiore" : "Fronte: Minore";
+            isFlipped = false;
+            updateFlashcardUI(false);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            const inner = document.getElementById('flashcard-inner');
+            if (isFlipped) {
+                inner.classList.add('rotate-y-180');
+                playTone("E5", "16n");
+            } else {
+                inner.classList.remove('rotate-y-180');
+                playTone("C5", "16n");
+            }
+        }
+
+        function nextCard() {
+            if (currentCardIndex < deck.length - 1) {
+                currentCardIndex++;
+            } else {
+                // Rimescola automaticamente quando finisce il mazzo
+                deck = shuffleArray(KEY_PAIRS);
+                currentCardIndex = 0;
+            }
+            isFlipped = false;
+            updateFlashcardUI(true);
+            playTone("D5", "16n");
+        }
+
+        function prevCard() {
+            if (currentCardIndex > 0) {
+                currentCardIndex--;
+            } else {
+                currentCardIndex = deck.length - 1;
+            }
+            isFlipped = false;
+            updateFlashcardUI(true);
+            playTone("B4", "16n");
+        }
+
+        function updateFlashcardUI(animateReset) {
+            const card = deck[currentCardIndex];
+            const inner = document.getElementById('flashcard-inner');
+            
+            // Rimuovi temporaneamente la transizione se stiamo cambiando carta mentre è girata
+            if (animateReset) {
+                inner.style.transition = 'none';
+                inner.classList.remove('rotate-y-180');
+                // Forza reflow
+                void inner.offsetWidth;
+                inner.style.transition = '';
+            } else {
+                inner.classList.remove('rotate-y-180');
+            }
+
+            document.getElementById('fc-counter').textContent = `Carta ${currentCardIndex + 1} di ${deck.length}`;
+            document.getElementById('fc-back-accidental').textContent = card.accidentals;
+
+            if (fcMajorFirst) {
+                document.getElementById('fc-front-badge').textContent = "Tonalità Maggiore";
+                document.getElementById('fc-front-text').textContent = card.major;
+                document.getElementById('fc-front-sub').textContent = "Qual è la sua relativa minore?";
+
+                document.getElementById('fc-back-badge').textContent = "Relativa Minore";
+                document.getElementById('fc-back-text').textContent = card.minor;
+                document.getElementById('fc-back-sub').textContent = `Relativa minore di ${card.major} Maggiore`;
+            } else {
+                document.getElementById('fc-front-badge').textContent = "Tonalità Minore";
+                document.getElementById('fc-front-text').textContent = card.minor;
+                document.getElementById('fc-front-sub').textContent = "Qual è la sua relativa maggiore?";
+
+                document.getElementById('fc-back-badge').textContent = "Relativa Maggiore";
+                document.getElementById('fc-back-text').textContent = card.major;
+                document.getElementById('fc-back-sub').textContent = `Relativa maggiore di ${card.minor}`;
+            }
+        }
+
+        // --- LOGICA GIOCO QUIZ ---
+        function setQuizMode(mode) {
+            quizMode = mode;
+            const modes = ['mixed', 'toMinor', 'toMajor'];
+            const activeClasses = ['bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-sm'];
+            const inactiveClasses = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-white'];
+
+            modes.forEach(m => {
+                const btn = document.getElementById(`qmode-${m}`);
+                if (m === mode) {
+                    btn.classList.add(...activeClasses);
+                    btn.classList.remove(...inactiveClasses);
+                } else {
+                    btn.classList.remove(...activeClasses);
+                    btn.classList.add(...inactiveClasses);
+                }
+            });
+
+            generateQuizQuestion();
+        }
+
+        function generateQuizQuestion() {
+            questionAnswered = false;
+            
+            // Nascondi area feedback
+            const feedbackArea = document.getElementById('quiz-feedback-area');
+            feedbackArea.classList.add('hidden');
+            feedbackArea.classList.remove('flex');
+
+            // Determina direzione della domanda (Maggiore -> Minore oppure Minore -> Maggiore)
+            let askForMinor = true;
+            if (quizMode === 'toMinor') {
+                askForMinor = true;
+            } else if (quizMode === 'toMajor') {
+                askForMinor = false;
+            } else {
+                askForMinor = Math.random() < 0.5;
+            }
+
+            // Seleziona coppia target evitando di ripetere identica la domanda precedente
+            let targetPair;
+            do {
+                targetPair = KEY_PAIRS[Math.floor(Math.random() * KEY_PAIRS.length)];
+            } while (currentQuestion && currentQuestion.pair.major === targetPair.major && currentQuestion.askForMinor === askForMinor);
+
+            const questionText = askForMinor ? targetPair.major : targetPair.minor;
+            const correctAnswer = askForMinor ? targetPair.minor : targetPair.major;
+
+            // Genera 3 distrattori plausibili dello stesso tipo (tutte minori se si chiede minore, tutte maggiori se si chiede maggiore)
+            const otherPairs = KEY_PAIRS.filter(p => p.major !== targetPair.major);
+            const shuffledOthers = shuffleArray(otherPairs).slice(0, 3);
+            const distractors = shuffledOthers.map(p => askForMinor ? p.minor : p.major);
+
+            const options = shuffleArray([correctAnswer, ...distractors]);
+
+            currentQuestion = {
+                pair: targetPair,
+                askForMinor,
+                questionText,
+                correctAnswer,
+                options
+            };
+
+            // Aggiorna UI Domanda
+            const badge = document.getElementById('quiz-type-badge');
+            const prompt = document.getElementById('quiz-prompt');
+            const noteEl = document.getElementById('quiz-question-note');
+
+            if (askForMinor) {
+                badge.textContent = "Maggiore → Relativa Minore";
+                badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800";
+                prompt.textContent = "Qual è la relativa minore di:";
+            } else {
+                badge.textContent = "Minore → Relativa Maggiore";
+                badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800";
+                prompt.textContent = "Di quale tonalità maggiore è relativa:";
+            }
+
+            noteEl.textContent = questionText;
+
+            // Genera Bottoni Risposta
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.value = opt;
+                btn.className = "quiz-opt-btn py-4 px-5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 hover:border-indigo-500 dark:hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 font-display font-bold text-xl sm:text-2xl text-slate-800 dark:text-slate-100 transition-all duration-150 active:scale-95 flex items-center justify-center relative";
+                btn.innerHTML = `<span>${opt}</span>`;
+                btn.onclick = () => handleQuizAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleQuizAnswer(selectedOption, clickedBtn) {
+            if (questionAnswered) return;
+            questionAnswered = true;
+            quizTotal++;
+
+            const isCorrect = selectedOption === currentQuestion.correctAnswer;
+            const allButtons = document.querySelectorAll('.quiz-opt-btn');
+
+            allButtons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-indigo-500', 'dark:hover:border-indigo-500', 'hover:bg-indigo-50/50', 'dark:hover:bg-indigo-950/30', 'active:scale-95');
+                
+                const val = btn.dataset.value;
+                if (val === currentQuestion.correctAnswer) {
+                    // Evidenzia sempre la risposta corretta in verde
+                    btn.classList.remove('border-slate-200', 'dark:border-slate-800', 'bg-slate-50/50', 'dark:bg-slate-800/50');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50', 'text-emerald-700', 'dark:text-emerald-300');
+                    if (isCorrect) btn.classList.add('animate-pulse-once');
+                } else if (btn === clickedBtn && !isCorrect) {
+                    // Evidenzia l'errore in rosso
+                    btn.classList.remove('border-slate-200', 'dark:border-slate-800', 'bg-slate-50/50', 'dark:bg-slate-800/50');
+                    btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50', 'text-rose-700', 'dark:text-rose-300', 'animate-shake');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            // Aggiorna punteggio e audio
+            const fbIcon = document.getElementById('quiz-feedback-icon');
+            const fbTitle = document.getElementById('quiz-feedback-title');
+            const fbDetail = document.getElementById('quiz-feedback-detail');
+
+            if (isCorrect) {
+                quizScore++;
+                quizStreak++;
+                playSuccessSound();
+                fbIcon.textContent = "🎉";
+                fbTitle.textContent = "Esatto!";
+                fbTitle.className = "font-bold text-sm text-emerald-600 dark:text-emerald-400";
+            } else {
+                quizStreak = 0;
+                playErrorSound();
+                fbIcon.textContent = "💡";
+                fbTitle.textContent = `Non proprio! Era ${currentQuestion.correctAnswer}`;
+                fbTitle.className = "font-bold text-sm text-rose-600 dark:text-rose-400";
+            }
+
+            fbDetail.textContent = `${currentQuestion.pair.major} Maggiore ↔ ${currentQuestion.pair.minor} (${currentQuestion.pair.accidentals})`;
+
+            document.getElementById('quiz-score').textContent = `${quizScore} / ${quizTotal}`;
+            document.getElementById('quiz-streak').textContent = quizStreak;
+
+            const feedbackArea = document.getElementById('quiz-feedback-area');
+            feedbackArea.classList.remove('hidden');
+            feedbackArea.classList.add('flex');
+        }
+
+        function resetQuizStats() {
+            quizScore = 0;
+            quizTotal = 0;
+            quizStreak = 0;
+            document.getElementById('quiz-score').textContent = "0 / 0";
+            document.getElementById('quiz-streak').textContent = "0";
+            generateQuizQuestion();
+        }
+
+        // --- TABELLA RIFERIMENTO RAPIDO ---
+        function populateReferenceTable() {
+            const grid = document.getElementById('reference-grid');
+            grid.innerHTML = KEY_PAIRS.map(pair => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+                    <span class="font-bold text-slate-800 dark:text-slate-200">${pair.major}</span>
+                    <span class="text-slate-400 text-xs">↔</span>
+                    <span class="font-semibold text-indigo-600 dark:text-indigo-400">${pair.minor}</span>
+                </div>
+            `).join('');
+        }
+
+        // --- SCORCIATOIE DA TASTIERA ---
+        function setupKeyboardShortcuts() {
+            window.addEventListener('keydown', (e) => {
+                const isFlashcardActive = !document.getElementById('section-flashcards').classList.contains('hidden');
+                
+                if (isFlashcardActive) {
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        flipCard();
+                    } else if (e.code === 'ArrowRight') {
+                        nextCard();
+                    } else if (e.code === 'ArrowLeft') {
+                        prevCard();
+                    }
+                } else {
+                    // Nel quiz, Invio o Spazio passano alla prossima domanda se già risposto
+                    if ((e.code === 'Enter' || e.code === 'Space') && questionAnswered) {
+                        e.preventDefault();
+                        generateQuizQuestion();
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
