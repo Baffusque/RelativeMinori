@@ -2,8 +2,22 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Armonia Flash - Relative Minori</title>
+    
+    <!-- Meta Tag PWA per Android & Mobile -->
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Armonia Flash">
+    <meta name="description" content="App per la memorizzazione delle tonalità maggiori e relative minori con flashcard e quiz.">
+    
+    <!-- Placeholder dinamico per il Web App Manifest e Icona -->
+    <link id="pwa-manifest" rel="manifest" href="">
+    <link id="pwa-icon" rel="icon" type="image/svg+xml" href="">
+    <link id="pwa-apple-icon" rel="apple-touch-icon" href="">
+
     <!-- Caricamento Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Caricamento Google Fonts: Inter e Plus Jakarta Sans -->
@@ -101,6 +115,16 @@
                         Gioco Quiz
                     </button>
                 </nav>
+
+                <!-- Pulsante Installa App Android -->
+                <button id="btn-install-app" onclick="triggerInstall()" title="Installa App su Android" class="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm flex items-center gap-1.5 shrink-0" aria-label="Installa App">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span class="hidden md:inline text-xs font-semibold">Installa</span>
+                </button>
 
                 <!-- Toggle Suono -->
                 <button id="btn-sound" onclick="toggleSound()" title="Attiva/Disattiva Suoni" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" aria-label="Attiva o disattiva audio">
@@ -316,51 +340,209 @@
         </details>
     </footer>
 
+    <!-- Modale Guida Installazione Android (Fallback se il browser non mostra il prompt automatico) -->
+    <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                    </div>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Installa su Android</h3>
+                </div>
+                <button onclick="closeInstallModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
+                Questa applicazione è configurata come <strong>Web App installabile (PWA)</strong>. Per aggiungerla alla schermata Home del tuo smartphone Android come un'app nativa:
+            </p>
+            
+            <ol class="space-y-3 text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 mb-5">
+                <li class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <span>Apri questa pagina in <strong>Google Chrome</strong> su Android (ospitata su un indirizzo HTTPS o locale).</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <span>Tocca il menu con i <strong>tre puntini (⋮)</strong> in alto a destra nel browser.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <span>Seleziona <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.</span>
+                </li>
+            </ol>
+
+            <button onclick="closeInstallModal()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+                Ho capito
+            </button>
+        </div>
+    </div>
+
     <script>
-        /**
-         * Dataset ufficiale fornito dall'utente con aggiunta informativa sulle alterazioni
-         * per arricchire l'esperienza didattica.
-         */
+        // --- DATI DELLE 12 TONALITÀ MAGGIORI E RELATIVE MINORI ---
         const KEY_PAIRS = [
-            { major: "Do",  minor: "Lam",  accidentals: "0 alterazioni", noteFreq: "C4" },
-            { major: "Sol", minor: "Mim",  accidentals: "1 diesis (Fa#)", noteFreq: "G4" },
-            { major: "Re",  minor: "Sim",  accidentals: "2 diesis", noteFreq: "D4" },
-            { major: "La",  minor: "Fa#m", accidentals: "3 diesis", noteFreq: "A4" },
-            { major: "Mi",  minor: "Do#m", accidentals: "4 diesis", noteFreq: "E4" },
-            { major: "Si",  minor: "Sol#m",accidentals: "5 diesis", noteFreq: "B4" },
-            { major: "Fa#", minor: "Re#m", accidentals: "6 diesis", noteFreq: "F#4" },
-            { major: "Reb", minor: "Sibm", accidentals: "5 bemolli", noteFreq: "Db4" },
-            { major: "Lab", minor: "Fam",  accidentals: "4 bemolli", noteFreq: "Ab4" },
-            { major: "Mib", minor: "Dom",  accidentals: "3 bemolli", noteFreq: "Eb4" },
-            { major: "Sib", minor: "Solm", accidentals: "2 bemolli", noteFreq: "Bb4" },
-            { major: "Fa",  minor: "Rem",  accidentals: "1 bemolle (Sib)", noteFreq: "F4" }
+            { major: "Do",  minor: "Lam",  accidentals: "0 alterazioni" },
+            { major: "Sol", minor: "Mim",  accidentals: "1 diesis (Fa#)" },
+            { major: "Re",  minor: "Sim",  accidentals: "2 diesis (Fa#, Do#)" },
+            { major: "La",  minor: "Fa#m", accidentals: "3 diesis" },
+            { major: "Mi",  minor: "Do#m", accidentals: "4 diesis" },
+            { major: "Si",  minor: "Sol#m",accidentals: "5 diesis" },
+            { major: "Fa#", minor: "Re#m", accidentals: "6 diesis" },
+            { major: "Reb", minor: "Sibm", accidentals: "5 bemolli" },
+            { major: "Lab", minor: "Fam",  accidentals: "4 bemolli" },
+            { major: "Mib", minor: "Dom",  accidentals: "3 bemolli" },
+            { major: "Sib", minor: "Solm", accidentals: "2 bemolli (Sib, Mib)" },
+            { major: "Fa",  minor: "Rem",  accidentals: "1 bemolle (Sib)" }
         ];
 
-        // --- STATO DELL'APPLICAZIONE ---
-        let soundEnabled = true;
-        let synth = null;
-
-        // Stato Flashcard
+        // --- STATO GLOBALE DELL'APPLICAZIONE ---
         let deck = [];
         let currentCardIndex = 0;
         let isFlipped = false;
-        let fcMajorFirst = true; // true: Fronte = Maggiore, false: Fronte = Minore
+        let fcMajorFirst = true;
 
-        // Stato Quiz
-        let quizMode = 'mixed'; // 'mixed', 'toMinor', 'toMajor'
+        let quizMode = 'mixed'; // 'mixed' | 'toMinor' | 'toMajor'
+        let currentQuestion = null;
+        let questionAnswered = false;
         let quizScore = 0;
         let quizTotal = 0;
         let quizStreak = 0;
-        let currentQuestion = null;
-        let questionAnswered = false;
+
+        let soundEnabled = true;
+        let synth = null;
 
         // --- INIZIALIZZAZIONE ---
         window.addEventListener('DOMContentLoaded', () => {
+            setupPWA();
             populateReferenceTable();
             shuffleDeck();
             generateQuizQuestion();
             setupKeyboardShortcuts();
         });
+
+        // --- CONFIGURAZIONE PWA (MANIFEST, ICONE & SERVICE WORKER) ---
+        let deferredInstallPrompt = null;
+
+        function setupPWA() {
+            // 1. Genera icona SVG vettoriale per Android Home Screen (512x512)
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                <defs>
+                    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#6366f1"/>
+                        <stop offset="100%" stop-color="#9333ea"/>
+                    </linearGradient>
+                </defs>
+                <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+                <g transform="translate(116, 116) scale(11.6)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13"/>
+                    <circle cx="6" cy="18" r="3"/>
+                    <circle cx="18" cy="16" r="3"/>
+                </g>
+            </svg>`;
+            const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+            
+            document.getElementById('pwa-icon').href = iconUrl;
+            document.getElementById('pwa-apple-icon').href = iconUrl;
+
+            // 2. Crea il Web App Manifest dinamico (necessario per l'installazione nativa su Android)
+            const manifestObj = {
+                name: "Armonia Flash - Relative Minori",
+                short_name: "Armonia Flash",
+                description: "App per memorizzare le tonalità maggiori e le relative minori.",
+                start_url: window.location.href,
+                display: "standalone",
+                orientation: "portrait",
+                background_color: "#0f172a",
+                theme_color: "#4f46e5",
+                icons: [
+                    {
+                        src: iconUrl,
+                        sizes: "192x192",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    },
+                    {
+                        src: iconUrl,
+                        sizes: "512x512",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            document.getElementById('pwa-manifest').setAttribute('href', manifestUrl);
+
+            // 3. Registra Service Worker per funzionamento offline (richiesto da Chrome Android per installazione)
+            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                const swCode = `
+                    const CACHE_NAME = 'armonia-flash-v1';
+                    self.addEventListener('install', (event) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', (event) => {
+                        event.waitUntil(clients.claim());
+                    });
+                    self.addEventListener('fetch', (event) => {
+                        event.respondWith(
+                            caches.match(event.request).then((cached) => {
+                                return cached || fetch(event.request).then((response) => {
+                                    if (response && response.status === 200 && event.request.method === 'GET') {
+                                        const respClone = response.clone();
+                                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, respClone));
+                                    }
+                                    return response;
+                                }).catch(() => cached);
+                            })
+                        );
+                    });
+                `;
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl).catch(() => {});
+            }
+
+            // 4. Intercetta l'evento nativo di installazione Android ("beforeinstallprompt")
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const installBtn = document.getElementById('btn-install-app');
+                if (installBtn) {
+                    installBtn.classList.add('animate-pulse');
+                }
+            });
+
+            // Nascondi il pulsante installa se l'app è già avviata in modalità standalone
+            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+                const installBtn = document.getElementById('btn-install-app');
+                if (installBtn) installBtn.classList.add('hidden');
+            }
+        }
+
+        async function triggerInstall() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    deferredInstallPrompt = null;
+                    document.getElementById('btn-install-app').classList.add('hidden');
+                }
+            } else {
+                // Mostra la guida rapida all'installazione manuale su Android
+                const modal = document.getElementById('install-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeInstallModal() {
+            const modal = document.getElementById('install-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
 
         // --- GESTIONE AUDIO (Tone.js) ---
         function initAudio() {
